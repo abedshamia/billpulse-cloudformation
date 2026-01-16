@@ -1,0 +1,67 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: BillPulse IAM Role - Secure read-only access to AWS Cost Explorer
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: BillPulse Configuration
+        Parameters:
+          - ExternalId
+    ParameterLabels:
+      ExternalId:
+        default: External ID (from BillPulse app)
+
+Parameters:
+  ExternalId:
+    Type: String
+    Description: External ID provided by BillPulse (used to secure role access)
+    AllowedPattern: ^bp_[a-z0-9_-]{16,}$
+    ConstraintDescription: External ID must start with "bp_"
+
+Resources:
+  BillPulseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Read-only access for BillPulse to AWS Cost Explorer
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: arn:aws:iam::585768173257:root
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      Policies:
+        - PolicyName: BillPulseCostExplorerReadOnly
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: CostExplorerReadOnly
+                Effect: Allow
+                Action:
+                  - ce:GetCostAndUsage
+                  - ce:GetCostForecast
+                  - ce:GetDimensionValues
+                  - ce:GetCostCategories
+                  - ce:GetTags
+                Resource: '*'
+      Tags:
+        - Key: Application
+          Value: BillPulse
+        - Key: Access
+          Value: ReadOnly
+        - Key: ManagedBy
+          Value: CloudFormation
+
+Outputs:
+  RoleArn:
+    Description: Copy this Role ARN and paste it into the BillPulse app
+    Value: !GetAtt BillPulseRole.Arn
+
+  ExternalIdUsed:
+    Description: External ID configured for this role
+    Value: !Ref ExternalId
