@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: BillPulse IAM Role - Secure read-only access to AWS Cost Explorer
+Description: BillPulse IAM Role - Comprehensive read-only access to AWS billing and cost data
 
 Metadata:
   AWS::CloudFormation::Interface:
@@ -23,7 +23,7 @@ Resources:
   BillPulseRole:
     Type: AWS::IAM::Role
     Properties:
-      Description: Read-only access for BillPulse to AWS Cost Explorer
+      Description: Read-only access for BillPulse to AWS billing, costs, and budgets
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -36,18 +36,32 @@ Resources:
               StringEquals:
                 sts:ExternalId: !Ref ExternalId
       Policies:
-        - PolicyName: BillPulseCostExplorerReadOnly
+        - PolicyName: BillPulseReadOnly
           PolicyDocument:
             Version: '2012-10-17'
             Statement:
+              # Cost Explorer - Full Read Access
               - Sid: CostExplorerReadOnly
                 Effect: Allow
                 Action:
-                  - ce:GetCostAndUsage
-                  - ce:GetCostForecast
-                  - ce:GetDimensionValues
-                  - ce:GetCostCategories
-                  - ce:GetTags
+                  - ce:Get*
+                  - ce:Describe*
+                  - ce:List*
+                Resource: '*'
+              # AWS Budgets - Read Only
+              - Sid: BudgetsReadOnly
+                Effect: Allow
+                Action:
+                  - budgets:View*
+                  - budgets:Describe*
+                Resource: '*'
+              # Billing & Account - Read Only
+              - Sid: BillingReadOnly
+                Effect: Allow
+                Action:
+                  - billing:Get*
+                  - billing:List*
+                  - account:Get*
                 Resource: '*'
       Tags:
         - Key: Application
